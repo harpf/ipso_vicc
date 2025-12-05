@@ -1,0 +1,44 @@
+version: "3.8"
+
+services:
+  coder:
+    image: ghcr.io/coder/coder:v2.27.0
+    container_name: coder
+    restart: unless-stopped
+    networks: [ coder-net ]
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:Z
+      - ./certs/cert.pem:/certs/cert.pem:ro,Z
+      - ./certs/key.pem:/certs/key.pem:ro,Z
+      - ./certs/combined-ca-bundle.crt:/etc/ssl/certs/ca-certificates.crt:ro,Z
+      - ./certs/combined-ca-bundle.crt:/etc/ssl/cert.pem:ro,Z
+    environment:
+      CODER_PG_CONNECTION_URL: "postgresql://coder:Str0ng!Pass@coder-pg:5432/coder?sslmode=disable"
+      CODER_ACCESS_URL: "https://coder.eu.hcnet.biz"
+    ports:
+      - "443:443"
+    command: >
+      /opt/coder server
+      --tls-enable
+      --tls-address 0.0.0.0:443
+      --tls-cert-file /certs/cert.pem
+      --tls-key-file /certs/key.pem
+      --http-address 127.0.0.1:3000
+
+  coder-pg:
+    image: postgres:16
+    container_name: coder-pg
+    restart: unless-stopped
+    networks: [ coder-net ]
+    environment:
+      POSTGRES_USER: coder
+      POSTGRES_PASSWORD: Str0ng!Pass
+      POSTGRES_DB: coder
+    volumes:
+      - coder-pgdata:/var/lib/postgresql/data
+
+networks:
+  coder-net: {}
+
+volumes:
+  coder-pgdata: {}
